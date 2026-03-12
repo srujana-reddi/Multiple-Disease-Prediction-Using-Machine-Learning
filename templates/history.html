@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prediction History</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Prediction History</h1>
+      <p class="topbar-sub">Patient ID: {{ current_user.patient_id }} | {{ current_user.full_name }}</p>
+    </div>
+    <nav class="topbar-actions">
+      <a class="btn-link" href="{{ url_for('index') }}">Back to Predictor</a>
+      <a class="btn-link" href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  <main class="history-wrap">
+    {% if rows %}
+      {% for row in rows %}
+        <section class="history-card">
+          <div class="history-head">
+            <div>
+              <h3>{{ row.disease }} | {{ row.ensemble_risk }}%</h3>
+              <p class="muted">{{ row.created_at }}</p>
+            </div>
+            <div class="history-score">
+              <strong>{{ row.health_score }}/100</strong>
+              <span>{{ row.risk_category }} Risk</span>
+            </div>
+          </div>
+
+          <section class="history-tips">
+            <h4>Prevention Suggestions</h4>
+            <ul class="tip-list compact">
+              {% for tip in row.prevention_tips %}
+                <li>{{ tip }}</li>
+              {% endfor %}
+            </ul>
+          </section>
+
+          <details>
+            <summary>Show model outputs</summary>
+            <pre>{{ row.predictions | tojson(indent=2) }}</pre>
+          </details>
+          <details>
+            <summary>Show input values</summary>
+            <pre>{{ row.input_data | tojson(indent=2) }}</pre>
+          </details>
+        </section>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">No patient-specific predictions saved yet.</div>
+    {% endif %}
+  </main>
+</body>
+</html>

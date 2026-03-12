@@ -1,0 +1,528 @@
+{
+  "diabetes": {
+    "label": "Diabetes",
+    "dataset_file": "diabetic_data.csv",
+    "target_column": "readmitted",
+    "rows_used": 11999,
+    "feature_count": 9,
+    "features": [
+      {
+        "name": "gender",
+        "type": "categorical",
+        "options": [
+          "Female",
+          "Male"
+        ],
+        "default": "Female"
+      },
+      {
+        "name": "race",
+        "type": "categorical",
+        "options": [
+          "AfricanAmerican",
+          "Asian",
+          "Caucasian",
+          "Hispanic",
+          "Other"
+        ],
+        "default": "AfricanAmerican"
+      },
+      {
+        "name": "age_years",
+        "type": "numeric",
+        "min": 25.0,
+        "max": 95.0,
+        "default": 65.0
+      },
+      {
+        "name": "weight_kg",
+        "type": "categorical",
+        "options": [
+          "112.5",
+          "12.5",
+          "137.5",
+          "162.5",
+          "37.5",
+          "62.5",
+          "87.5"
+        ],
+        "default": "112.5"
+      },
+      {
+        "name": "blood_sugar_mg_dl",
+        "type": "categorical",
+        "options": [
+          "100.0",
+          "220.0",
+          "320.0"
+        ],
+        "default": "100.0"
+      },
+      {
+        "name": "hba1c_percent",
+        "type": "categorical",
+        "options": [
+          "5.5",
+          "7.5",
+          "8.5"
+        ],
+        "default": "5.5"
+      },
+      {
+        "name": "insulin_used",
+        "type": "numeric",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "diabetes_medication",
+        "type": "numeric",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "recent_med_change",
+        "type": "numeric",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      }
+    ],
+    "numeric_columns": [
+      "age_years",
+      "insulin_used",
+      "diabetes_medication",
+      "recent_med_change"
+    ],
+    "categorical_columns": [
+      "gender",
+      "race",
+      "weight_kg",
+      "blood_sugar_mg_dl",
+      "hba1c_percent"
+    ],
+    "scores": [
+      {
+        "algorithm": "SVM",
+        "threshold": 0.4047,
+        "accuracy": 0.46291666666666664,
+        "balanced_accuracy": 0.5019319938176198,
+        "precision": 0.46179540709812106,
+        "recall": 1.0,
+        "f1": 0.631819480148529,
+        "roc_auc": 0.5587546221117915
+      },
+      {
+        "algorithm": "XGBoost",
+        "threshold": 0.2062,
+        "accuracy": 0.46166666666666667,
+        "balanced_accuracy": 0.5006414359220885,
+        "precision": 0.46115288220551376,
+        "recall": 0.9981916817359855,
+        "f1": 0.6308571428571429,
+        "roc_auc": 0.5673619515303627
+      },
+      {
+        "algorithm": "Random Forest",
+        "threshold": 0.1579,
+        "accuracy": 0.4675,
+        "balanced_accuracy": 0.5050658065742291,
+        "precision": 0.4634042553191489,
+        "recall": 0.984629294755877,
+        "f1": 0.6302083333333334,
+        "roc_auc": 0.5439638643789252
+      },
+      {
+        "algorithm": "Logistic Regression",
+        "threshold": 0.4037,
+        "accuracy": 0.46166666666666667,
+        "balanced_accuracy": 0.5003787127121699,
+        "precision": 0.46102263202011734,
+        "recall": 0.9945750452079566,
+        "f1": 0.6300114547537228,
+        "roc_auc": 0.5633847693206369
+      }
+    ],
+    "best_model": "SVM",
+    "has_80_90_accuracy_model": false,
+    "model_files": {
+      "Random Forest": "models/diabetes_random_forest.pkl",
+      "SVM": "models/diabetes_svm.pkl",
+      "Logistic Regression": "models/diabetes_logistic_regression.pkl",
+      "XGBoost": "models/diabetes_xgboost.pkl"
+    },
+    "xgboost_available": true
+  },
+  "heart": {
+    "label": "Heart Disease",
+    "dataset_file": "7_data.csv",
+    "target_column": "HeartDiseaseorAttack",
+    "rows_used": 11999,
+    "feature_count": 10,
+    "features": [
+      {
+        "name": "age_years",
+        "type": "numeric",
+        "min": 21.0,
+        "max": 82.0,
+        "default": 57.0
+      },
+      {
+        "name": "sex",
+        "type": "categorical",
+        "options": [
+          "Female",
+          "Male"
+        ],
+        "default": "Female"
+      },
+      {
+        "name": "bmi",
+        "type": "numeric",
+        "min": 18.0,
+        "max": 49.0,
+        "default": 27.0
+      },
+      {
+        "name": "systolic_bp",
+        "type": "numeric",
+        "min": 120.0,
+        "max": 145.0,
+        "default": 120.0
+      },
+      {
+        "name": "cholesterol_mg_dl",
+        "type": "numeric",
+        "min": 170.0,
+        "max": 240.0,
+        "default": 170.0
+      },
+      {
+        "name": "blood_sugar_mg_dl",
+        "type": "numeric",
+        "min": 95.0,
+        "max": 150.0,
+        "default": 95.0
+      },
+      {
+        "name": "physical_activity_minutes",
+        "type": "numeric",
+        "min": 0.0,
+        "max": 150.0,
+        "default": 150.0
+      },
+      {
+        "name": "smoker",
+        "type": "categorical",
+        "options": [
+          "No",
+          "Yes"
+        ],
+        "default": "No"
+      },
+      {
+        "name": "previous_stroke",
+        "type": "categorical",
+        "options": [
+          "No",
+          "Yes"
+        ],
+        "default": "No"
+      },
+      {
+        "name": "difficulty_walking",
+        "type": "categorical",
+        "options": [
+          "No",
+          "Yes"
+        ],
+        "default": "No"
+      }
+    ],
+    "numeric_columns": [
+      "age_years",
+      "bmi",
+      "systolic_bp",
+      "cholesterol_mg_dl",
+      "blood_sugar_mg_dl",
+      "physical_activity_minutes"
+    ],
+    "categorical_columns": [
+      "sex",
+      "smoker",
+      "previous_stroke",
+      "difficulty_walking"
+    ],
+    "scores": [
+      {
+        "algorithm": "Logistic Regression",
+        "threshold": 0.5639,
+        "accuracy": 0.7841666666666667,
+        "balanced_accuracy": 0.7619208505996043,
+        "precision": 0.266025641025641,
+        "recall": 0.7345132743362832,
+        "f1": 0.3905882352941176,
+        "roc_auc": 0.8496297758709122
+      },
+      {
+        "algorithm": "XGBoost",
+        "threshold": 0.1459,
+        "accuracy": 0.8108333333333333,
+        "balanced_accuracy": 0.7290626958992437,
+        "precision": 0.27734375,
+        "recall": 0.6283185840707964,
+        "f1": 0.38482384823848237,
+        "roc_auc": 0.833955801059993
+      },
+      {
+        "algorithm": "SVM",
+        "threshold": 0.2231,
+        "accuracy": 0.8266666666666667,
+        "balanced_accuracy": 0.7080663676107823,
+        "precision": 0.28603603603603606,
+        "recall": 0.5619469026548672,
+        "f1": 0.37910447761194027,
+        "roc_auc": 0.811899072709658
+      },
+      {
+        "algorithm": "Random Forest",
+        "threshold": 0.1179,
+        "accuracy": 0.7695833333333333,
+        "balanced_accuracy": 0.6785400265405312,
+        "precision": 0.2195540308747856,
+        "recall": 0.5663716814159292,
+        "f1": 0.3164400494437577,
+        "roc_auc": 0.7628693082365201
+      }
+    ],
+    "best_model": "XGBoost",
+    "has_80_90_accuracy_model": true,
+    "model_files": {
+      "Random Forest": "models/heart_disease_random_forest.pkl",
+      "SVM": "models/heart_disease_svm.pkl",
+      "Logistic Regression": "models/heart_disease_logistic_regression.pkl",
+      "XGBoost": "models/heart_disease_xgboost.pkl"
+    },
+    "xgboost_available": true
+  },
+  "kidney": {
+    "label": "Kidney Disease",
+    "dataset_file": "kidney_disease.csv",
+    "target_column": "class",
+    "rows_used": 400,
+    "feature_count": 10,
+    "features": [
+      {
+        "name": "age_years",
+        "type": "numeric",
+        "min": 5.0,
+        "max": 80.1,
+        "default": 55.0
+      },
+      {
+        "name": "blood_pressure_mmhg",
+        "type": "numeric",
+        "min": 50.0,
+        "max": 110.0,
+        "default": 80.0
+      },
+      {
+        "name": "specific_gravity",
+        "type": "numeric",
+        "min": 1.005,
+        "max": 1.025,
+        "default": 1.02
+      },
+      {
+        "name": "albumin",
+        "type": "numeric",
+        "min": 0.0,
+        "max": 4.0,
+        "default": 0.0
+      },
+      {
+        "name": "sugar",
+        "type": "numeric",
+        "min": 0.0,
+        "max": 4.0,
+        "default": 0.0
+      },
+      {
+        "name": "random_blood_glucose_mg_dl",
+        "type": "numeric",
+        "min": 70.0,
+        "max": 434.9,
+        "default": 121.0
+      },
+      {
+        "name": "blood_urea_mg_dl",
+        "type": "numeric",
+        "min": 15.0,
+        "max": 236.2,
+        "default": 42.0
+      },
+      {
+        "name": "serum_creatinine_mg_dl",
+        "type": "numeric",
+        "min": 0.5,
+        "max": 19.162,
+        "default": 1.3
+      },
+      {
+        "name": "sodium_meq_l",
+        "type": "categorical",
+        "options": [
+          "104.0",
+          "111.0",
+          "113.0",
+          "114.0",
+          "115.0",
+          "120.0",
+          "122.0",
+          "124.0",
+          "125.0",
+          "126.0",
+          "127.0",
+          "128.0",
+          "129.0",
+          "130.0",
+          "131.0",
+          "132.0",
+          "133.0",
+          "134.0",
+          "135.0",
+          "136.0",
+          "137.0",
+          "138.0",
+          "139.0",
+          "140.0",
+          "141.0",
+          "142.0",
+          "143.0",
+          "144.0",
+          "145.0",
+          "146.0",
+          "147.0",
+          "150.0",
+          "163.0",
+          "4.5"
+        ],
+        "default": "104.0"
+      },
+      {
+        "name": "potassium_meq_l",
+        "type": "categorical",
+        "options": [
+          "2.5",
+          "2.7",
+          "2.8",
+          "2.9",
+          "3.0",
+          "3.2",
+          "3.3",
+          "3.4",
+          "3.5",
+          "3.6",
+          "3.7",
+          "3.8",
+          "3.9",
+          "39.0",
+          "4.0",
+          "4.1",
+          "4.2",
+          "4.3",
+          "4.4",
+          "4.5",
+          "4.6",
+          "4.7",
+          "4.8",
+          "4.9",
+          "47.0",
+          "5.0",
+          "5.1",
+          "5.2",
+          "5.3",
+          "5.4",
+          "5.5",
+          "5.6",
+          "5.7",
+          "5.8",
+          "5.9",
+          "6.3",
+          "6.4",
+          "6.5",
+          "6.6",
+          "7.6"
+        ],
+        "default": "2.5"
+      }
+    ],
+    "numeric_columns": [
+      "age_years",
+      "blood_pressure_mmhg",
+      "specific_gravity",
+      "albumin",
+      "sugar",
+      "random_blood_glucose_mg_dl",
+      "blood_urea_mg_dl",
+      "serum_creatinine_mg_dl"
+    ],
+    "categorical_columns": [
+      "sodium_meq_l",
+      "potassium_meq_l"
+    ],
+    "scores": [
+      {
+        "algorithm": "Random Forest",
+        "threshold": 0.3167,
+        "accuracy": 0.9875,
+        "balanced_accuracy": 0.9833333333333334,
+        "precision": 0.9803921568627451,
+        "recall": 1.0,
+        "f1": 0.9900990099009901,
+        "roc_auc": 1.0
+      },
+      {
+        "algorithm": "XGBoost",
+        "threshold": 0.1372,
+        "accuracy": 0.975,
+        "balanced_accuracy": 0.9666666666666667,
+        "precision": 0.9615384615384616,
+        "recall": 1.0,
+        "f1": 0.9803921568627451,
+        "roc_auc": 1.0
+      },
+      {
+        "algorithm": "SVM",
+        "threshold": 0.5912,
+        "accuracy": 0.975,
+        "balanced_accuracy": 0.98,
+        "precision": 1.0,
+        "recall": 0.96,
+        "f1": 0.9795918367346939,
+        "roc_auc": 0.9986666666666667
+      },
+      {
+        "algorithm": "Logistic Regression",
+        "threshold": 0.5322,
+        "accuracy": 0.975,
+        "balanced_accuracy": 0.98,
+        "precision": 1.0,
+        "recall": 0.96,
+        "f1": 0.9795918367346939,
+        "roc_auc": 0.9973333333333334
+      }
+    ],
+    "best_model": "Random Forest",
+    "has_80_90_accuracy_model": false,
+    "model_files": {
+      "Random Forest": "models/kidney_disease_random_forest.pkl",
+      "SVM": "models/kidney_disease_svm.pkl",
+      "Logistic Regression": "models/kidney_disease_logistic_regression.pkl",
+      "XGBoost": "models/kidney_disease_xgboost.pkl"
+    },
+    "xgboost_available": true
+  }
+}

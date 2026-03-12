@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="auth-panel">
+      <nav class="auth-tabs">
+        <a class="auth-tab {% if mode == 'login' %}auth-tab-active{% endif %}" href="{{ url_for('login') }}">Login</a>
+        <a class="auth-tab {% if mode == 'signup' %}auth-tab-active{% endif %}" href="{{ url_for('signup') }}">Sign Up</a>
+      </nav>
+
+      <div class="auth-copy">
+        <p class="eyebrow">Patient Portal</p>
+        <h1>{{ page_title }}</h1>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="post" class="auth-form">
+        {% if mode == "signup" %}
+          <div class="info-box">
+            Patient ID will be generated automatically after signup.
+          </div>
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" required>
+
+          <label for="full_name">Full Name</label>
+          <input id="full_name" name="full_name" type="text" required>
+        {% else %}
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" required>
+        {% endif %}
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required>
+
+        {% if mode == "signup" %}
+          <label for="confirm_password">Confirm Password</label>
+          <input id="confirm_password" name="confirm_password" type="password" required>
+        {% endif %}
+
+        <button type="submit" class="btn-primary">{{ page_title }}</button>
+      </form>
+
+      <p class="auth-switch">
+        {% if mode == "signup" %}
+          Already registered? <a href="{{ url_for('login') }}">Login</a>
+        {% else %}
+          Need an account? <a href="{{ url_for('signup') }}">Sign Up</a>
+        {% endif %}
+      </p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi Disease Risk Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Multiple Disease Risk Prediction</h1>
+      {% if current_user %}
+        <p class="topbar-sub">Patient ID: {{ current_user.patient_id }} | {{ current_user.full_name }}</p>
+      {% endif %}
+    </div>
+    <nav class="topbar-actions">
+      <a class="btn-link" href="{{ url_for('history') }}">Prediction History</a>
+      <a class="btn-link" href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  {% if metadata %}
+    <main class="layout">
+      <section class="panel form-panel">
+        <h2>Input Details</h2>
+        <form method="post">
+          <label for="disease">Disease</label>
+          <select id="disease" name="disease" onchange="window.location='/?disease=' + this.value">
+            {% for key, info in metadata.items() %}
+              <option value="{{ key }}" {% if key == disease_key %}selected{% endif %}>{{ info.label }}</option>
+            {% endfor %}
+          </select>
+
+          <div class="field-grid">
+            {% for f in form_features %}
+              <div class="field">
+                <label for="{{ f.name }}">{{ f.label or f.name }}</label>
+                {% if f.type == "numeric" %}
+                  <input
+                    id="{{ f.name }}"
+                    name="{{ f.name }}"
+                    type="number"
+                    step="0.01"
+                    min="{{ f.min }}"
+                    max="{{ f.max }}"
+                    value="{{ f.default }}"
+                    required
+                  >
+                {% else %}
+                  <select id="{{ f.name }}" name="{{ f.name }}" required>
+                    {% for opt in f.options %}
+                      {% if opt is mapping %}
+                        <option value="{{ opt.value }}" {% if opt.value == f.default %}selected{% endif %}>{{ opt.label }}</option>
+                      {% else %}
+                        <option value="{{ opt }}" {% if opt == f.default %}selected{% endif %}>{{ opt }}</option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn-primary">Predict Risk</button>
+        </form>
+      </section>
+
+      <section class="panel result-panel">
+        <div class="dashboard-head">
+          <div>
+            <p class="eyebrow">Risk Dashboard</p>
+            <h2>Model Comparison</h2>
+          </div>
+          <div class="best-model-chip">
+            <span class="muted">Best Model</span>
+            <strong>{{ disease_meta.best_model }}</strong>
+          </div>
+        </div>
+        {% if prediction_result %}
+          <div class="hero-summary">
+            <article class="summary-card summary-card-primary">
+              <div>
+                <p class="muted">Ensemble Risk</p>
+                <h3>{{ prediction_result.ensemble_percent }}%</h3>
+              </div>
+              <span class="pill">{{ prediction_result.ensemble_band }}</span>
+            </article>
+
+            <div class="score-strip">
+              <article class="score-card">
+                <p class="muted">Personalized Health Risk Score</p>
+                <h3>{{ prediction_result.health_score }}/100</h3>
+              </article>
+              <article class="score-card score-card-accent">
+                <p class="muted">Risk Category</p>
+                <h3>{{ prediction_result.health_badge }} {{ prediction_result.health_category }}</h3>
+              </article>
+            </div>
+          </div>
+
+          <section class="chart-panel">
+            <div class="section-head">
+              <h3>Algorithm Risk View</h3>
+              <span class="muted">Side-by-side probability output</span>
+            </div>
+            <canvas id="riskChart"></canvas>
+          </section>
+
+          <div class="algo-cards">
+            {% for card in prediction_result.algo_cards %}
+              <article class="algo-card" style="border-left-color: {{ card.color }}">
+                <h4>{{ card.name }}</h4>
+                <p>{{ card.risk_percent }}%</p>
+                <span>{{ card.band }}</span>
+              </article>
+            {% endfor %}
+          </div>
+
+          <section class="tips-panel">
+            <h3>Disease Prevention Suggestions</h3>
+            <ul class="tip-list">
+              {% for tip in prediction_result.prevention_tips %}
+                <li>{{ tip }}</li>
+              {% endfor %}
+            </ul>
+          </section>
+
+          <script>
+            const labels = {{ prediction_result.chart_labels | tojson }};
+            const values = {{ prediction_result.chart_values | tojson }};
+            const colors = {{ prediction_result.chart_colors | tojson }};
+            const ctx = document.getElementById("riskChart");
+            new Chart(ctx, {
+              type: "bar",
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: "Risk %",
+                  data: values,
+                  backgroundColor: colors,
+                  borderRadius: 10
+                }]
+              },
+              options: {
+                responsive: true,
+                plugins: {
+                  legend: { display: false }
+                },
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    max: 100
+                  }
+                }
+              }
+            });
+          </script>
+        {% else %}
+          <div class="empty-state">
+            Submit patient values to calculate disease probability, health risk score, and prevention suggestions.
+          </div>
+        {% endif %}
+      </section>
+    </main>
+  {% endif %}
+</body>
+</html>
