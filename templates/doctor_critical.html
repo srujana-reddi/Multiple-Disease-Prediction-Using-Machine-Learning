@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Critical Cases</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="doctor-admin-body">
+  <header class="topbar doctor-topbar">
+    <div>
+      <p class="eyebrow doctor-eyebrow">Doctor Dashboard</p>
+      <h1>Critical Cases</h1>
+      <p class="topbar-sub">{{ current_user.full_name }} | {{ high_risk_rows|length }} high-risk records</p>
+    </div>
+    <nav class="topbar-actions">
+      <a class="btn-link" href="{{ url_for('doctor_dashboard') }}">Main Dashboard</a>
+      <a class="btn-link" href="{{ url_for('doctor_patients') }}">Patient Overview</a>
+      <a class="btn-link" href="{{ url_for('doctor_predictions') }}">Previous Predictions</a>
+      <a class="btn-link" href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  <main class="doctor-admin-shell">
+    <section class="doctor-panel">
+      <div class="dashboard-head">
+        <div>
+          <p class="eyebrow doctor-eyebrow">Priority Queue</p>
+          <h2>High-Risk Patient Cases</h2>
+        </div>
+        <div class="best-model-chip doctor-chip">
+          <span class="doctor-muted">Critical</span>
+          <strong>{{ high_risk_rows|length }}</strong>
+        </div>
+      </div>
+
+      {% if high_risk_rows %}
+        <div class="doctor-alert-list doctor-alert-list-large">
+          {% for row in high_risk_rows %}
+            <article
+              class="doctor-alert-card doctor-selectable doctor-critical-card"
+              tabindex="0"
+              data-row-id="{{ row.id }}"
+            >
+              <div>
+                <strong>{{ row.full_name or "Unknown" }}</strong>
+                <p>{{ row.patient_id }} | {{ row.disease }}</p>
+              </div>
+              <div class="doctor-alert-score">
+                <strong>{{ row.health_score }}/100</strong>
+                <span>{{ row.risk_category }}</span>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">No critical cases are saved yet.</div>
+      {% endif %}
+    </section>
+
+    <section class="doctor-panel doctor-interactive-panel">
+      <div class="section-head">
+        <h3>Critical Case Inspector</h3>
+        <span class="doctor-muted">Click any critical case to inspect it</span>
+      </div>
+
+      <div class="doctor-inspector-shell">
+        <div class="doctor-inspector-state">
+          <p class="eyebrow doctor-eyebrow">Selected Critical Case</p>
+          <h4 id="criticalName">Choose a critical case</h4>
+          <p class="doctor-muted" id="criticalMeta">Urgent case details will appear here.</p>
+        </div>
+
+        <div class="doctor-inspector-grid">
+          <article class="doctor-inspector-card">
+            <span>Risk Category</span>
+            <strong id="criticalRisk">-</strong>
+          </article>
+          <article class="doctor-inspector-card">
+            <span>Health Score</span>
+            <strong id="criticalHealth">-</strong>
+          </article>
+          <article class="doctor-inspector-card">
+            <span>Model Risk</span>
+            <strong id="criticalModelRisk">-</strong>
+          </article>
+        </div>
+
+        <section class="doctor-workflow-item">
+          <strong>Urgent Explanation</strong>
+          <p id="criticalExplanation">Select a critical case to see the strongest reason it was marked high risk.</p>
+        </section>
+
+        <section class="doctor-workflow-item">
+          <strong>Recommended Follow-Up</strong>
+          <ul class="doctor-inspector-list" id="criticalTips">
+            <li>Follow-up recommendations will appear here.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const criticalRows = {{ high_risk_rows | tojson }};
+    const rowById = Object.fromEntries(criticalRows.map((row) => [String(row.id), row]));
+    const criticalCards = Array.from(document.querySelectorAll(".doctor-critical-card"));
+
+    const criticalName = document.getElementById("criticalName");
+    const criticalMeta = document.getElementById("criticalMeta");
+    const criticalRisk = document.getElementById("criticalRisk");
+    const criticalHealth = document.getElementById("criticalHealth");
+    const criticalModelRisk = document.getElementById("criticalModelRisk");
+    const criticalExplanation = document.getElementById("criticalExplanation");
+    const criticalTips = document.getElementById("criticalTips");
+
+    const renderCritical = (rowId) => {
+      const row = rowById[String(rowId)];
+      if (!row) return;
+
+      criticalCards.forEach((card) => {
+        card.classList.toggle("doctor-selected", card.dataset.rowId === String(rowId));
+      });
+
+      criticalName.textContent = row.full_name || "Unknown";
+      criticalMeta.textContent = `${row.patient_id} | ${row.disease} | ${row.created_at}`;
+      criticalRisk.textContent = row.risk_category;
+      criticalHealth.textContent = `${row.health_score}/100`;
+      criticalModelRisk.textContent = `${row.ensemble_risk}%`;
+      criticalExplanation.textContent = row.explanation?.summary?.[0]
+        ? `${row.explanation.summary[0].label} (${row.explanation.summary[0].value}) is the strongest high-risk signal.`
+        : "No explanation factor was saved for this case.";
+      const tips = row.prevention_tips || [];
+      criticalTips.innerHTML = tips.length
+        ? tips.map((tip) => `<li>${tip}</li>`).join("")
+        : "<li>No follow-up suggestions were saved for this critical case.</li>";
+    };
+
+    criticalCards.forEach((card) => {
+      card.addEventListener("click", () => renderCritical(card.dataset.rowId));
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          renderCritical(card.dataset.rowId);
+        }
+      });
+    });
+
+    if (criticalCards.length) {
+      renderCritical(criticalCards[0].dataset.rowId);
+    }
+  </script>
+</body>
+</html>

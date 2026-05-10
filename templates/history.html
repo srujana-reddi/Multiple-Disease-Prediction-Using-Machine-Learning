@@ -45,10 +45,28 @@
             </ul>
           </section>
 
+          {% if row.explanation %}
+            <section class="history-tips">
+              <h4>Why This Risk Was High or Low</h4>
+              {% if row.explanation.summary %}
+                <ul class="tip-list compact">
+                  {% for factor in row.explanation.summary %}
+                    <li>{{ factor.label }} ({{ factor.value }}) shifted risk by {{ factor.impact | abs }} percentage points.</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="muted">No strong explanation factors were saved for this prediction.</p>
+              {% endif %}
+            </section>
+          {% endif %}
+
           <details>
             <summary>Show model outputs</summary>
             <pre>{{ row.predictions | tojson(indent=2) }}</pre>
           </details>
+          <p>
+            <a href="{{ url_for('explain_prediction', prediction_id=row.id) }}">Open Explainable AI Dashboard</a>
+          </p>
           <details>
             <summary>Show input values</summary>
             <pre>{{ row.input_data | tojson(indent=2) }}</pre>

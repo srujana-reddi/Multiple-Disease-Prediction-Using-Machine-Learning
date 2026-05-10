@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Previous Predictions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="doctor-admin-body">
+  <header class="topbar doctor-topbar">
+    <div>
+      <p class="eyebrow doctor-eyebrow">Doctor Dashboard</p>
+      <h1>Previous Predictions</h1>
+      <p class="topbar-sub">{{ current_user.full_name }} | {{ analytics.total_predictions }} saved predictions</p>
+    </div>
+    <nav class="topbar-actions">
+      <a class="btn-link" href="{{ url_for('doctor_dashboard') }}">Main Dashboard</a>
+      <a class="btn-link" href="{{ url_for('doctor_patients') }}">Patient Overview</a>
+      <a class="btn-link" href="{{ url_for('doctor_critical') }}">Critical Cases</a>
+      <a class="btn-link" href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  <main class="doctor-admin-shell">
+    <section class="doctor-panel doctor-table-panel">
+      <div class="dashboard-head">
+        <div>
+          <p class="eyebrow doctor-eyebrow">Prediction History</p>
+          <h2>All Previous Predictions</h2>
+        </div>
+        <div class="best-model-chip doctor-chip">
+          <span class="doctor-muted">Visible Records</span>
+          <strong id="predictionVisibleCount">{{ rows|length }}</strong>
+        </div>
+      </div>
+
+      <section class="doctor-toolbar">
+        <input id="predictionSearch" type="search" placeholder="Search patient, ID, or disease">
+        <select id="predictionDiseaseFilter">
+          <option value="">All Diseases</option>
+          {% for label in analytics.disease_labels %}
+            <option value="{{ label }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+        <select id="predictionRiskFilter">
+          <option value="">All Risk Levels</option>
+          {% for label in analytics.risk_labels %}
+            <option value="{{ label }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </section>
+
+      <div class="table-wrap doctor-table-wrap">
+        <table class="data-table doctor-data-table">
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Disease</th>
+              <th>Model Risk</th>
+              <th>Health Score</th>
+              <th>Category</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody id="predictionTableBody">
+            {% for row in rows %}
+              <tr
+                class="doctor-record-row doctor-selectable doctor-history-row"
+                tabindex="0"
+                data-row-id="{{ row.id }}"
+                data-patient="{{ (row.full_name or 'Unknown')|lower }}"
+                data-patient-id="{{ row.patient_id|lower }}"
+                data-disease="{{ row.disease }}"
+                data-risk="{{ row.risk_category }}"
+              >
+                <td>
+                  <strong>{{ row.full_name or "Unknown" }}</strong><br>
+                  <span class="doctor-muted">{{ row.patient_id }}</span>
+                </td>
+                <td>{{ row.disease }}</td>
+                <td>{{ row.ensemble_risk }}%</td>
+                <td>{{ row.health_score }}/100</td>
+                <td><span class="table-badge table-badge-{{ row.risk_category|lower }}">{{ row.risk_category }}</span></td>
+                <td>{{ row.created_at }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="doctor-panel doctor-interactive-panel">
+      <div class="section-head">
+        <h3>Prediction Viewer</h3>
+        <span class="doctor-muted">Click any previous prediction row</span>
+      </div>
+      <div class="doctor-inspector-shell">
+        <div class="doctor-inspector-state">
+          <p class="eyebrow doctor-eyebrow">Selected Prediction</p>
+          <h4 id="predictionName">Choose a prediction row</h4>
+          <p class="doctor-muted" id="predictionMeta">Prediction details will appear here.</p>
+        </div>
+
+        <section class="doctor-workflow-item">
+          <strong>Top Explanation</strong>
+          <p id="predictionExplanation">Select a saved prediction to inspect the strongest factor.</p>
+        </section>
+
+        <section class="doctor-workflow-item">
+          <strong>Prevention Suggestions</strong>
+          <ul class="doctor-inspector-list" id="predictionTips">
+            <li>Saved recommendations will appear here.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const doctorRows = {{ rows | tojson }};
+    const rowById = Object.fromEntries(doctorRows.map((row) => [String(row.id), row]));
+    const predictionRows = Array.from(document.querySelectorAll(".doctor-history-row"));
+    const visibleCount = document.getElementById("predictionVisibleCount");
+
+    const predictionName = document.getElementById("predictionName");
+    const predictionMeta = document.getElementById("predictionMeta");
+    const predictionExplanation = document.getElementById("predictionExplanation");
+    const predictionTips = document.getElementById("predictionTips");
+
+    const renderPrediction = (rowId) => {
+      const row = rowById[String(rowId)];
+      if (!row) return;
+
+      predictionRows.forEach((element) => {
+        element.classList.toggle("doctor-selected", element.dataset.rowId === String(rowId));
+      });
+
+      predictionName.textContent = row.full_name || "Unknown";
+      predictionMeta.textContent = `${row.patient_id} | ${row.disease} | ${row.created_at}`;
+      predictionExplanation.textContent = row.explanation?.summary?.[0]
+        ? `${row.explanation.summary[0].label} (${row.explanation.summary[0].value}) was the top saved explanation.`
+        : "No explanation factor was saved for this prediction.";
+      const tips = row.prevention_tips || [];
+      predictionTips.innerHTML = tips.length
+        ? tips.map((tip) => `<li>${tip}</li>`).join("")
+        : "<li>No prevention suggestions were saved for this prediction.</li>";
+    };
+
+    const searchInput = document.getElementById("predictionSearch");
+    const diseaseFilter = document.getElementById("predictionDiseaseFilter");
+    const riskFilter = document.getElementById("predictionRiskFilter");
+
+    const applyFilters = () => {
+      const searchValue = (searchInput?.value || "").trim().toLowerCase();
+      const diseaseValue = diseaseFilter?.value || "";
+      const riskValue = riskFilter?.value || "";
+      let visible = 0;
+
+      predictionRows.forEach((row) => {
+        const matchesSearch =
+          !searchValue ||
+          row.dataset.patient.includes(searchValue) ||
+          row.dataset.patientId.includes(searchValue) ||
+          row.dataset.disease.toLowerCase().includes(searchValue);
+        const matchesDisease = !diseaseValue || row.dataset.disease === diseaseValue;
+        const matchesRisk = !riskValue || row.dataset.risk === riskValue;
+        const show = matchesSearch && matchesDisease && matchesRisk;
+        row.style.display = show ? "" : "none";
+        if (show) visible += 1;
+      });
+
+      visibleCount.textContent = String(visible);
+    };
+
+    [searchInput, diseaseFilter, riskFilter].forEach((element) => {
+      element?.addEventListener("input", applyFilters);
+      element?.addEventListener("change", applyFilters);
+    });
+
+    predictionRows.forEach((row) => {
+      row.addEventListener("click", () => renderPrediction(row.dataset.rowId));
+      row.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          renderPrediction(row.dataset.rowId);
+        }
+      });
+    });
+
+    if (predictionRows.length) {
+      renderPrediction(predictionRows[0].dataset.rowId);
+    }
+  </script>
+</body>
+</html>

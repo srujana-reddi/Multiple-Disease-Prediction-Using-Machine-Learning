@@ -41,3 +41,26 @@ Open: `http://127.0.0.1:5000`
 - Colored bar-graph algorithm comparison (no table required)
 - Ensemble risk percentage and risk band
 - SQLite prediction history page (`/history`)
+
+## Documentation
+- API / route documentation: `API_DOCUMENTATION.md`
+- OpenAPI / Swagger spec: `openapi.yaml`
+- Postman collection: `postman_collection.json`
+
+## Swagger And Postman
+
+### Swagger
+1. Run the app with `python app.py`
+2. Open `http://127.0.0.1:5000/docs` for built-in Swagger UI
+3. Or import `openapi.yaml` into Swagger Editor manually
+4. Set the server URL to `http://127.0.0.1:5000`
+
+### Postman
+1. Run the app with `python app.py`
+2. Import `postman_collection.json`
+3. Set `baseUrl` to `http://127.0.0.1:5000`
+4. Use `Signup`, then `Login`, then the prediction requests
+
+### Note
+- These endpoints are HTML form endpoints, not JSON REST endpoints
+- Authentication uses the Flask `session` cookie

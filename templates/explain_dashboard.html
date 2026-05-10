@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explainable AI Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="xai-body">
+  <header class="topbar xai-topbar">
+    <div>
+      <p class="eyebrow xai-eyebrow">Explainable AI</p>
+      <h1>{{ row.disease }} Insight Dashboard</h1>
+      <p class="topbar-sub">Patient ID: {{ row.patient_id }} | {{ row.full_name or current_user.full_name }}</p>
+    </div>
+    <nav class="topbar-actions">
+      <a class="btn-link" href="{{ url_for('index') }}">Back to Predictor</a>
+      <a class="btn-link" href="{{ url_for('history') }}">History</a>
+      <a class="btn-link" href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  <main class="xai-shell">
+    <section class="xai-hero">
+      <div class="xai-hero-copy">
+        <p class="eyebrow xai-eyebrow">Risk Story</p>
+        <h2>{{ explanation.headline }}</h2>
+        <p>
+          The model marked this case as <strong>{{ row.risk_category }}</strong> risk with an ensemble score of
+          <strong>{{ row.ensemble_risk }}%</strong>. This dashboard highlights the strongest features that pushed the score upward or helped keep it lower.
+        </p>
+      </div>
+      <div class="xai-orbital-card">
+        <div class="xai-orbital-ring"></div>
+        <div class="xai-orbital-core">
+          <span>Risk</span>
+          <strong>{{ row.ensemble_risk }}%</strong>
+          <small>{{ row.risk_category }}</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="xai-metrics">
+      <article class="xai-metric-card">
+        <span>Health Score</span>
+        <strong>{{ row.health_score }}/100</strong>
+      </article>
+      <article class="xai-metric-card">
+        <span>Explanation Method</span>
+        <strong>{{ explanation.method }}</strong>
+      </article>
+      <article class="xai-metric-card">
+        <span>Prediction Time</span>
+        <strong>{{ row.created_at }}</strong>
+      </article>
+    </section>
+
+    <section class="xai-grid">
+      <section class="xai-panel">
+        <div class="section-head">
+          <h3>Top Driving Factors</h3>
+          <span class="muted xai-muted">The biggest reasons behind this outcome</span>
+        </div>
+        {% if summary %}
+          <div class="xai-driver-list">
+            {% for factor in summary %}
+              <article class="xai-driver-card">
+                <div>
+                  <p class="eyebrow xai-eyebrow">Driver {{ loop.index }}</p>
+                  <h4>{{ factor.label }}</h4>
+                  <p class="muted xai-muted">Current: {{ factor.value }} | Baseline: {{ factor.baseline }}</p>
+                </div>
+                <strong>{{ factor.impact | abs }} pts</strong>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted xai-muted">No strong drivers were identified for this prediction.</p>
+        {% endif %}
+      </section>
+
+      <section class="xai-panel">
+        <div class="section-head">
+          <h3>Impact Chart</h3>
+          <span class="muted xai-muted">How much each feature influenced risk</span>
+        </div>
+        <canvas id="impactChart"></canvas>
+      </section>
+    </section>
+
+    <section class="xai-grid">
+      <section class="xai-panel">
+        <div class="section-head">
+          <h3>Clinical Interpretation</h3>
+          <span class="muted xai-muted">Simple wording for the prediction</span>
+        </div>
+        <ul class="xai-bullet-list">
+          {% for factor in summary %}
+            <li>{{ factor.label }} is a major contributor because the current value is {{ factor.value }}.</li>
+          {% endfor %}
+          {% if not summary %}
+            <li>No single feature dominated the model decision for this case.</li>
+          {% endif %}
+        </ul>
+      </section>
+
+      <section class="xai-panel xai-panel-soft">
+        <div class="section-head">
+          <h3>Protective Signals</h3>
+          <span class="muted xai-muted">What helped keep the score lower</span>
+        </div>
+        <ul class="xai-bullet-list">
+          {% for factor in lowering %}
+            <li>{{ factor.label }} reduced risk by {{ factor.impact | abs }} points.</li>
+          {% endfor %}
+          {% if not lowering %}
+            <li>No strong lowering factors were detected for this prediction.</li>
+          {% endif %}
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    new Chart(document.getElementById("impactChart"), {
+      type: "bar",
+      data: {
+        labels: {{ factor_labels | tojson }},
+        datasets: [{
+          label: "Impact on risk",
+          data: {{ factor_impacts | tojson }},
+          backgroundColor: {{ direction_colors | tojson }},
+          borderRadius: 14
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            ticks: { color: "#ffd9d9" },
+            grid: { color: "rgba(255,255,255,0.08)" }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { color: "#ffd9d9" },
+            grid: { color: "rgba(255,255,255,0.08)" }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

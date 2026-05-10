@@ -1,0 +1,374 @@
+openapi: 3.0.3
+info:
+  title: Multi Disease Prediction Web App API
+  version: 1.0.0
+  description: |
+    OpenAPI description for the current Flask application.
+
+    Important: this project is a server-rendered web app, not a JSON REST API.
+    The endpoints below primarily return HTML pages and use form submissions plus
+    a session cookie for authentication.
+servers:
+  - url: http://127.0.0.1:5000
+    description: Local development server
+tags:
+  - name: Auth
+  - name: Prediction
+  - name: History
+paths:
+  /signup:
+    get:
+      tags: [Auth]
+      summary: Render signup page
+      operationId: getSignupPage
+      responses:
+        '200':
+          description: Signup HTML page
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirect to home if already logged in
+    post:
+      tags: [Auth]
+      summary: Create a new user account
+      operationId: signup
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignupForm'
+      responses:
+        '200':
+          description: Signup page re-rendered with validation errors
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirect to login after successful signup
+
+  /login:
+    get:
+      tags: [Auth]
+      summary: Render login page
+      operationId: getLoginPage
+      responses:
+        '200':
+          description: Login HTML page
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirect to home if already logged in
+    post:
+      tags: [Auth]
+      summary: Authenticate a user
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginForm'
+      responses:
+        '200':
+          description: Login page re-rendered with authentication error
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirect to home after successful login
+      security: []
+
+  /logout:
+    get:
+      tags: [Auth]
+      summary: Log out current user
+      operationId: logout
+      responses:
+        '302':
+          description: Redirect to login page after clearing session
+
+  /:
+    get:
+      tags: [Prediction]
+      summary: Render prediction dashboard
+      operationId: getDashboard
+      parameters:
+        - in: query
+          name: disease
+          schema:
+            type: string
+            enum: [diabetes, heart, kidney]
+          required: false
+          description: Selected disease form to display
+      responses:
+        '200':
+          description: Dashboard HTML page
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirect to login when session is missing
+      security:
+        - sessionCookie: []
+    post:
+      tags: [Prediction]
+      summary: Submit disease input values and run prediction
+      operationId: createPrediction
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: '#/components/schemas/DiabetesPredictionForm'
+                - $ref: '#/components/schemas/HeartPredictionForm'
+                - $ref: '#/components/schemas/KidneyPredictionForm'
+            examples:
+              diabetes:
+                value:
+                  disease: diabetes
+                  gender: Female
+                  race: Caucasian
+                  age_years: 52
+                  weight_kg: 84
+                  blood_sugar_mg_dl: 176
+                  hba1c_percent: 6.8
+                  insulin_used: "1"
+                  diabetes_medication: "1"
+                  recent_med_change: "0"
+              heart:
+                value:
+                  disease: heart
+                  age_years: 58
+                  sex: Male
+                  bmi: 31.2
+                  systolic_bp: 142
+                  cholesterol_mg_dl: 220
+                  blood_sugar_mg_dl: 132
+                  physical_activity_minutes: 60
+                  smoker: "Yes"
+                  previous_stroke: "No"
+                  difficulty_walking: "No"
+              kidney:
+                value:
+                  disease: kidney
+                  age_years: 61
+                  blood_pressure_mmhg: 138
+                  specific_gravity: 1.01
+                  albumin: 2
+                  sugar: 1
+                  random_blood_glucose_mg_dl: 210
+                  blood_urea_mg_dl: 54
+                  serum_creatinine_mg_dl: 1.5
+                  sodium_meq_l: 136
+                  potassium_meq_l: 4.9
+      responses:
+        '200':
+          description: Dashboard HTML page containing prediction result
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirect to login when session is missing
+      security:
+        - sessionCookie: []
+
+  /history:
+    get:
+      tags: [History]
+      summary: Render recent prediction history for current user
+      operationId: getHistory
+      responses:
+        '200':
+          description: History HTML page
+          content:
+            text/html:
+              schema:
+                type: string
+        '302':
+          description: Redirect to login when session is missing
+      security:
+        - sessionCookie: []
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session
+
+  schemas:
+    SignupForm:
+      type: object
+      required: [username, full_name, password, confirm_password]
+      properties:
+        username:
+          type: string
+          example: srujana
+        full_name:
+          type: string
+          example: Srujana Reddy
+        password:
+          type: string
+          format: password
+          example: secret123
+        confirm_password:
+          type: string
+          format: password
+          example: secret123
+
+    LoginForm:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: srujana
+        password:
+          type: string
+          format: password
+          example: secret123
+
+    DiabetesPredictionForm:
+      type: object
+      required:
+        - disease
+      properties:
+        disease:
+          type: string
+          enum: [diabetes]
+        gender:
+          type: string
+          example: Female
+        race:
+          type: string
+          example: Caucasian
+        age_years:
+          type: number
+          format: float
+          example: 52
+        weight_kg:
+          type: number
+          format: float
+          example: 84
+        blood_sugar_mg_dl:
+          type: number
+          format: float
+          example: 176
+        hba1c_percent:
+          type: number
+          format: float
+          example: 6.8
+        insulin_used:
+          type: string
+          example: "1"
+          description: Accepts values like 1, 0, yes, no, true, false
+        diabetes_medication:
+          type: string
+          example: "1"
+        recent_med_change:
+          type: string
+          example: "0"
+
+    HeartPredictionForm:
+      type: object
+      required:
+        - disease
+      properties:
+        disease:
+          type: string
+          enum: [heart]
+        age_years:
+          type: number
+          format: float
+          example: 58
+        sex:
+          type: string
+          example: Male
+        bmi:
+          type: number
+          format: float
+          example: 31.2
+        systolic_bp:
+          type: number
+          format: float
+          example: 142
+        cholesterol_mg_dl:
+          type: number
+          format: float
+          example: 220
+        blood_sugar_mg_dl:
+          type: number
+          format: float
+          example: 132
+        physical_activity_minutes:
+          type: number
+          format: float
+          example: 60
+        smoker:
+          type: string
+          example: "Yes"
+        previous_stroke:
+          type: string
+          example: "No"
+        difficulty_walking:
+          type: string
+          example: "No"
+
+    KidneyPredictionForm:
+      type: object
+      required:
+        - disease
+      properties:
+        disease:
+          type: string
+          enum: [kidney]
+        age_years:
+          type: number
+          format: float
+          example: 61
+        blood_pressure_mmhg:
+          type: number
+          format: float
+          example: 138
+        specific_gravity:
+          type: number
+          format: float
+          example: 1.01
+        albumin:
+          type: number
+          format: float
+          example: 2
+        sugar:
+          type: number
+          format: float
+          example: 1
+        random_blood_glucose_mg_dl:
+          type: number
+          format: float
+          example: 210
+        blood_urea_mg_dl:
+          type: number
+          format: float
+          example: 54
+        serum_creatinine_mg_dl:
+          type: number
+          format: float
+          example: 1.5
+        sodium_meq_l:
+          type: number
+          format: float
+          example: 136
+        potassium_meq_l:
+          type: number
+          format: float
+          example: 4.9

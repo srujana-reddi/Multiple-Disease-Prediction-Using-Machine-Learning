@@ -8,11 +8,13 @@ from uuid import uuid4
 import joblib
 import numpy as np
 import pandas as pd
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, flash, redirect, render_template, request, send_file, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import (
     create_user,
+    get_all_predictions,
+    get_prediction_by_id,
     get_recent_predictions,
     get_user_by_id,
     get_user_by_patient_id,
@@ -76,6 +78,21 @@ def login_required(view):
         if "user_id" not in session:
             flash("Please log in to continue.", "error")
             return redirect(url_for("login"))
+        return view(*args, **kwargs)
+
+    return wrapped_view
+
+
+def doctor_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        user = current_user()
+        if not user:
+            flash("Please log in to continue.", "error")
+            return redirect(url_for("login"))
+        if user.get("role") != "doctor":
+            flash("Doctor dashboard access is restricted.", "error")
+            return redirect(url_for("index"))
         return view(*args, **kwargs)
 
     return wrapped_view
@@ -145,7 +162,14 @@ def load_disease_models(disease_key: str, disease_meta: Dict[str, Any]) -> Dict[
     loaded = {}
     for algo_name, rel_path in disease_meta["model_files"].items():
         model_path = os.path.join(BASE_DIR, rel_path)
-        loaded[algo_name] = joblib.load(model_path)
+        loaded_model = joblib.load(model_path)
+        estimator = getattr(loaded_model, "named_steps", {}).get("model")
+        if estimator is not None and hasattr(estimator, "n_jobs"):
+            try:
+                estimator.n_jobs = 1
+            except Exception:
+                pass
+        loaded[algo_name] = loaded_model
     MODEL_CACHE[disease_key] = loaded
     return loaded
 
@@ -195,6 +219,151 @@ def build_form_values(feature_meta: List[Dict[str, Any]], submitted_data: Option
             if name in submitted_data:
                 values[name] = submitted_data.get(name, feature.get("default", ""))
     return values
+
+
+def get_feature_label_map(disease_meta: Dict[str, Any]) -> Dict[str, str]:
+    ui_features = disease_meta.get("ui_features", [])
+    return {feature["name"]: feature.get("label", feature["name"]) for feature in ui_features}
+
+
+def format_feature_value(value: Any) -> str:
+    try:
+        numeric = float(value)
+        if numeric.is_integer():
+            return str(int(numeric))
+        return f"{numeric:.2f}"
+    except Exception:
+        return str(value)
+
+
+def predict_probability(model: Any, input_df: pd.DataFrame) -> float:
+    if hasattr(model, "predict_proba"):
+        return float(model.predict_proba(input_df)[0, 1])
+    score = float(model.decision_function(input_df)[0])
+    return float(1.0 / (1.0 + np.exp(-score)))
+
+
+def build_explanation(disease_meta: Dict[str, Any], model: Any, input_row: Dict[str, Any], predicted_prob: float) -> Dict[str, Any]:
+    feature_meta = disease_meta["features"]
+    label_map = get_feature_label_map(disease_meta)
+    baseline_row = {feature["name"]: feature.get("default", "") for feature in feature_meta}
+    contributions: List[Dict[str, Any]] = []
+
+    for feature in feature_meta:
+        feature_name = feature["name"]
+        comparison_row = dict(input_row)
+        comparison_row[feature_name] = baseline_row[feature_name]
+
+        comparison_prob = predict_probability(model, pd.DataFrame([comparison_row]))
+        impact = predicted_prob - comparison_prob
+        if abs(impact) < 0.005:
+            continue
+
+        contributions.append(
+            {
+                "feature": feature_name,
+                "label": label_map.get(feature_name, feature_name),
+                "value": format_feature_value(input_row.get(feature_name)),
+                "baseline": format_feature_value(baseline_row.get(feature_name)),
+                "impact": round(impact * 100, 2),
+                "direction": "up" if impact > 0 else "down",
+            }
+        )
+
+    contributions.sort(key=lambda item: abs(item["impact"]), reverse=True)
+    raising = [item for item in contributions if item["impact"] > 0][:3]
+    lowering = [item for item in contributions if item["impact"] < 0][:3]
+
+    if predicted_prob >= 0.5 and raising:
+        headline = "High risk because"
+    elif lowering:
+        headline = "Lower risk because"
+    else:
+        headline = "Top risk drivers"
+
+    return {
+        "headline": headline,
+        "summary": raising if raising else contributions[:3],
+        "raising": raising,
+        "lowering": lowering,
+        "all_factors": contributions[:6],
+        "method": "Local feature impact explanation",
+    }
+
+
+def hydrate_prediction_row(row: Dict[str, Any]) -> Dict[str, Any]:
+    enriched = dict(row)
+    enriched["input_data"] = json.loads(row["input_json"])
+    enriched["predictions"] = json.loads(row["predictions_json"])
+    enriched["prevention_tips"] = json.loads(row.get("prevention_json") or "[]")
+    enriched["explanation"] = json.loads(row.get("explanation_json") or "{}")
+    return enriched
+
+
+def load_doctor_data(limit: int = 120) -> Dict[str, Any]:
+    rows = get_all_predictions(limit=limit)
+    hydrated_rows = [hydrate_prediction_row(row) for row in rows]
+
+    total_predictions = len(hydrated_rows)
+    unique_patients = len({row["patient_id"] for row in hydrated_rows})
+    high_risk_rows = [row for row in hydrated_rows if row.get("risk_category") == "High"]
+    avg_health_score = round(
+        sum(float(row.get("health_score", 0)) for row in hydrated_rows) / total_predictions, 2
+    ) if total_predictions else 0.0
+    avg_model_risk = round(
+        sum(float(row.get("ensemble_risk", 0)) for row in hydrated_rows) / total_predictions, 2
+    ) if total_predictions else 0.0
+
+    disease_counts: Dict[str, int] = {}
+    risk_counts = {"Low": 0, "Moderate": 0, "High": 0}
+    patient_summary: Dict[str, Dict[str, Any]] = {}
+    for row in hydrated_rows:
+        disease = row["disease"]
+        disease_counts[disease] = disease_counts.get(disease, 0) + 1
+        category = row.get("risk_category", "Low")
+        risk_counts[category] = risk_counts.get(category, 0) + 1
+
+        patient_key = row["patient_id"]
+        snapshot = patient_summary.get(patient_key)
+        if not snapshot:
+            patient_summary[patient_key] = {
+                "patient_id": row["patient_id"],
+                "full_name": row.get("full_name") or "Unknown",
+                "prediction_count": 1,
+                "latest_row_id": row["id"],
+                "latest_disease": row["disease"],
+                "latest_risk": row["risk_category"],
+                "latest_health_score": row["health_score"],
+                "latest_created_at": row["created_at"],
+            }
+        else:
+            snapshot["prediction_count"] += 1
+
+    patient_cards = sorted(
+        patient_summary.values(),
+        key=lambda item: (item["prediction_count"], item["latest_health_score"]),
+        reverse=True,
+    )
+
+    analytics = {
+        "total_predictions": total_predictions,
+        "unique_patients": unique_patients,
+        "high_risk_count": len(high_risk_rows),
+        "avg_health_score": avg_health_score,
+        "avg_model_risk": avg_model_risk,
+        "top_disease": max(disease_counts.items(), key=lambda item: item[1])[0] if disease_counts else "No data",
+        "disease_labels": list(disease_counts.keys()),
+        "disease_values": list(disease_counts.values()),
+        "risk_labels": list(risk_counts.keys()),
+        "risk_values": list(risk_counts.values()),
+    }
+
+    return {
+        "rows": hydrated_rows,
+        "analytics": analytics,
+        "high_risk_rows": high_risk_rows,
+        "patient_cards": patient_cards,
+    }
 
 
 def normalize_boolean(value: Any) -> bool:
@@ -306,7 +475,8 @@ def build_health_risk(disease_key: str, ensemble_percent: float, input_row: Dict
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if current_user():
-        return redirect(url_for("index"))
+        user = current_user()
+        return redirect(url_for("doctor_dashboard" if user and user.get("role") == "doctor" else "index"))
 
     if request.method == "POST":
         username = request.form.get("username", "").strip()
@@ -334,7 +504,8 @@ def signup():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if current_user():
-        return redirect(url_for("index"))
+        user = current_user()
+        return redirect(url_for("doctor_dashboard" if user and user.get("role") == "doctor" else "index"))
 
     if request.method == "POST":
         username = request.form.get("username", "").strip()
@@ -346,6 +517,8 @@ def login():
         else:
             session["user_id"] = user["id"]
             flash("Logged in successfully.", "success")
+            if user.get("role") == "doctor":
+                return redirect(url_for("doctor_dashboard"))
             return redirect(url_for("index"))
 
     return render_template("auth.html", page_title="Login", mode="login")
@@ -363,6 +536,8 @@ def logout():
 def index():
     metadata = load_metadata()
     user = current_user()
+    if user and user.get("role") == "doctor":
+        return redirect(url_for("doctor_dashboard"))
     if not metadata:
         flash("No trained models found. Run: python train_models.py", "error")
         return render_template("index.html", metadata={}, disease_key=None, current_user=user)
@@ -402,6 +577,13 @@ def index():
         ensemble = float(np.mean(list(algo_probs.values())))
         ensemble_percent = round(ensemble * 100, 2)
         health_risk = build_health_risk(selected_disease, ensemble_percent, input_row)
+        best_model_name = disease_meta["best_model"]
+        explanation = build_explanation(
+            disease_meta=disease_meta,
+            model=models[best_model_name],
+            input_row=input_row,
+            predicted_prob=algo_probs[best_model_name],
+        )
         colors = ["#0d6efd", "#20c997", "#fd7e14", "#dc3545"]
 
         algo_cards = []
@@ -424,14 +606,15 @@ def index():
             "chart_labels": list(algo_probs.keys()),
             "chart_values": [round(v * 100, 2) for v in algo_probs.values()],
             "chart_colors": colors[: len(algo_probs)],
-            "best_model": disease_meta["best_model"],
+            "best_model": best_model_name,
             "health_score": health_risk["score"],
             "health_category": health_risk["category"],
             "health_badge": health_risk["badge"],
             "prevention_tips": health_risk["tips"],
+            "explanation": explanation,
         }
 
-        save_prediction(
+        prediction_id = save_prediction(
             user_id=user["id"],
             patient_id=user["patient_id"],
             disease=disease_meta["label"],
@@ -441,7 +624,10 @@ def index():
             health_score=health_risk["score"],
             risk_category=health_risk["category"],
             prevention_tips=health_risk["tips"],
+            explanation=explanation,
         )
+        prediction_result["prediction_id"] = prediction_id
+        prediction_result["explain_url"] = url_for("explain_prediction", prediction_id=prediction_id)
 
     return render_template(
         "index.html",
@@ -459,12 +645,91 @@ def index():
 @login_required
 def history():
     user = current_user()
+    if user and user.get("role") == "doctor":
+        return redirect(url_for("doctor_dashboard"))
     rows = get_recent_predictions(user["id"], limit=30)
-    for row in rows:
-        row["input_data"] = json.loads(row["input_json"])
-        row["predictions"] = json.loads(row["predictions_json"])
-        row["prevention_tips"] = json.loads(row.get("prevention_json") or "[]")
+    for idx, row in enumerate(rows):
+        rows[idx] = hydrate_prediction_row(row)
     return render_template("history.html", rows=rows, current_user=user)
+
+
+@app.route("/doctor")
+@doctor_required
+def doctor_dashboard():
+    user = current_user()
+    data = load_doctor_data()
+    return render_template("doctor_dashboard.html", current_user=user, **data)
+
+
+@app.route("/doctor/patients")
+@doctor_required
+def doctor_patients():
+    user = current_user()
+    data = load_doctor_data()
+    return render_template("doctor_patients.html", current_user=user, **data)
+
+
+@app.route("/doctor/predictions")
+@doctor_required
+def doctor_predictions():
+    user = current_user()
+    data = load_doctor_data()
+    return render_template("doctor_predictions.html", current_user=user, **data)
+
+
+@app.route("/doctor/critical")
+@doctor_required
+def doctor_critical():
+    user = current_user()
+    data = load_doctor_data()
+    return render_template("doctor_critical.html", current_user=user, **data)
+
+
+@app.route("/explain/<int:prediction_id>")
+@login_required
+def explain_prediction(prediction_id: int):
+    user = current_user()
+    row = get_prediction_by_id(prediction_id)
+    if not row:
+        flash("Prediction record not found.", "error")
+        return redirect(url_for("index"))
+
+    if user.get("role") != "doctor" and int(row.get("user_id") or 0) != int(user["id"]):
+        flash("You can only view your own explanation dashboards.", "error")
+        return redirect(url_for("index"))
+
+    row = hydrate_prediction_row(row)
+    explanation = row.get("explanation", {})
+    summary = explanation.get("summary", [])
+    lowering = explanation.get("lowering", [])
+    all_factors = explanation.get("all_factors", [])
+
+    factor_labels = [factor["label"] for factor in all_factors]
+    factor_impacts = [abs(float(factor["impact"])) for factor in all_factors]
+    direction_colors = ["#ff8b8b" if float(factor["impact"]) > 0 else "#ffd6d6" for factor in all_factors]
+
+    return render_template(
+        "explain_dashboard.html",
+        current_user=user,
+        row=row,
+        explanation=explanation,
+        summary=summary,
+        lowering=lowering,
+        factor_labels=factor_labels,
+        factor_impacts=factor_impacts,
+        direction_colors=direction_colors,
+    )
+
+
+@app.route("/openapi.yaml")
+def openapi_spec():
+    spec_path = os.path.join(BASE_DIR, "openapi.yaml")
+    return send_file(spec_path, mimetype="application/yaml")
+
+
+@app.route("/docs")
+def swagger_docs():
+    return render_template("swagger_ui.html", spec_url=url_for("openapi_spec"))
 
 
 @app.context_processor

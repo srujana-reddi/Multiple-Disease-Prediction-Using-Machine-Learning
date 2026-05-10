@@ -1,0 +1,412 @@
+{
+  "info": {
+    "name": "Multi Disease Prediction",
+    "_postman_id": "8f8269d9-d5a8-4ad8-8d9d-6f5a507841b6",
+    "description": "Postman collection for the current Flask web app. These endpoints are HTML/form-based and use a session cookie for authentication.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get Signup Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signup"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Signup",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "demo_user",
+                  "type": "text"
+                },
+                {
+                  "key": "full_name",
+                  "value": "Demo User",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "secret123",
+                  "type": "text"
+                },
+                {
+                  "key": "confirm_password",
+                  "value": "secret123",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "signup"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Login Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "demo_user",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "secret123",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prediction",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/?disease=diabetes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ],
+              "query": [
+                {
+                  "key": "disease",
+                  "value": "diabetes"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Predict Diabetes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "disease",
+                  "value": "diabetes",
+                  "type": "text"
+                },
+                {
+                  "key": "gender",
+                  "value": "Female",
+                  "type": "text"
+                },
+                {
+                  "key": "race",
+                  "value": "Caucasian",
+                  "type": "text"
+                },
+                {
+                  "key": "age_years",
+                  "value": "52",
+                  "type": "text"
+                },
+                {
+                  "key": "weight_kg",
+                  "value": "84",
+                  "type": "text"
+                },
+                {
+                  "key": "blood_sugar_mg_dl",
+                  "value": "176",
+                  "type": "text"
+                },
+                {
+                  "key": "hba1c_percent",
+                  "value": "6.8",
+                  "type": "text"
+                },
+                {
+                  "key": "insulin_used",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "diabetes_medication",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "recent_med_change",
+                  "value": "0",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Predict Heart Disease",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "disease",
+                  "value": "heart",
+                  "type": "text"
+                },
+                {
+                  "key": "age_years",
+                  "value": "58",
+                  "type": "text"
+                },
+                {
+                  "key": "sex",
+                  "value": "Male",
+                  "type": "text"
+                },
+                {
+                  "key": "bmi",
+                  "value": "31.2",
+                  "type": "text"
+                },
+                {
+                  "key": "systolic_bp",
+                  "value": "142",
+                  "type": "text"
+                },
+                {
+                  "key": "cholesterol_mg_dl",
+                  "value": "220",
+                  "type": "text"
+                },
+                {
+                  "key": "blood_sugar_mg_dl",
+                  "value": "132",
+                  "type": "text"
+                },
+                {
+                  "key": "physical_activity_minutes",
+                  "value": "60",
+                  "type": "text"
+                },
+                {
+                  "key": "smoker",
+                  "value": "Yes",
+                  "type": "text"
+                },
+                {
+                  "key": "previous_stroke",
+                  "value": "No",
+                  "type": "text"
+                },
+                {
+                  "key": "difficulty_walking",
+                  "value": "No",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Predict Kidney Disease",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "disease",
+                  "value": "kidney",
+                  "type": "text"
+                },
+                {
+                  "key": "age_years",
+                  "value": "61",
+                  "type": "text"
+                },
+                {
+                  "key": "blood_pressure_mmhg",
+                  "value": "138",
+                  "type": "text"
+                },
+                {
+                  "key": "specific_gravity",
+                  "value": "1.01",
+                  "type": "text"
+                },
+                {
+                  "key": "albumin",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "sugar",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "random_blood_glucose_mg_dl",
+                  "value": "210",
+                  "type": "text"
+                },
+                {
+                  "key": "blood_urea_mg_dl",
+                  "value": "54",
+                  "type": "text"
+                },
+                {
+                  "key": "serum_creatinine_mg_dl",
+                  "value": "1.5",
+                  "type": "text"
+                },
+                {
+                  "key": "sodium_meq_l",
+                  "value": "136",
+                  "type": "text"
+                },
+                {
+                  "key": "potassium_meq_l",
+                  "value": "4.9",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "History",
+      "item": [
+        {
+          "name": "Get Prediction History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doctor Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="doctor-admin-body">
+  <header class="topbar doctor-topbar">
+    <div>
+      <p class="eyebrow doctor-eyebrow">Admin Panel</p>
+      <h1>Doctor Operations Dashboard</h1>
+      <p class="topbar-sub">{{ current_user.full_name }} | {{ current_user.username }}</p>
+    </div>
+    <nav class="topbar-actions">
+      <a class="btn-link" href="{{ url_for('doctor_patients') }}">Patient Overview</a>
+      <a class="btn-link" href="{{ url_for('doctor_predictions') }}">Previous Predictions</a>
+      <a class="btn-link" href="{{ url_for('doctor_critical') }}">Critical Cases</a>
+      <a class="btn-link" href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  <main class="doctor-admin-shell">
+    <section class="doctor-hero-card">
+      <div class="doctor-hero-copy">
+        <p class="eyebrow doctor-eyebrow">Clinical Command Center</p>
+        <h2>Choose the dashboard you want to work in and move directly to that doctor workflow.</h2>
+        <p class="doctor-hero-text">
+          The main doctor page is now a navigation hub. Each section below opens its own separate dashboard for
+          patient overview, previous predictions, and critical cases.
+        </p>
+      </div>
+      <div class="doctor-hero-stat">
+        <span>Top Disease</span>
+        <strong>{{ analytics.top_disease }}</strong>
+        <small>{{ analytics.total_predictions }} total prediction records</small>
+      </div>
+    </section>
+
+    <section class="doctor-kpi-grid">
+      <article class="doctor-kpi-card doctor-kpi-highlight">
+        <span>Total Predictions</span>
+        <strong>{{ analytics.total_predictions }}</strong>
+      </article>
+      <article class="doctor-kpi-card">
+        <span>Unique Patients</span>
+        <strong>{{ analytics.unique_patients }}</strong>
+      </article>
+      <article class="doctor-kpi-card doctor-kpi-warning">
+        <span>High Risk Cases</span>
+        <strong>{{ analytics.high_risk_count }}</strong>
+      </article>
+      <article class="doctor-kpi-card">
+        <span>Avg Health Score</span>
+        <strong>{{ analytics.avg_health_score }}/100</strong>
+      </article>
+      <article class="doctor-kpi-card">
+        <span>Avg Model Risk</span>
+        <strong>{{ analytics.avg_model_risk }}%</strong>
+      </article>
+    </section>
+
+    <section class="doctor-nav-grid">
+      <a class="doctor-nav-card" href="{{ url_for('doctor_patients') }}">
+        <p class="eyebrow doctor-eyebrow">Dashboard 1</p>
+        <h3>Patient Overview</h3>
+        <p class="doctor-muted">See all patient profiles, review the latest status, and inspect saved case details.</p>
+        <strong>{{ analytics.unique_patients }} patients</strong>
+      </a>
+
+      <a class="doctor-nav-card" href="{{ url_for('doctor_predictions') }}">
+        <p class="eyebrow doctor-eyebrow">Dashboard 2</p>
+        <h3>Previous Predictions</h3>
+        <p class="doctor-muted">Browse the prediction history, filter old records, and open saved cases.</p>
+        <strong>{{ analytics.total_predictions }} predictions</strong>
+      </a>
+
+      <a class="doctor-nav-card doctor-nav-card-alert" href="{{ url_for('doctor_critical') }}">
+        <p class="eyebrow doctor-eyebrow">Dashboard 3</p>
+        <h3>Critical Cases</h3>
+        <p class="doctor-muted">Jump straight to high-risk patients that need fast review and follow-up.</p>
+        <strong>{{ analytics.high_risk_count }} critical cases</strong>
+      </a>
+    </section>
+
+    <section class="doctor-admin-grid">
+      <section class="doctor-panel doctor-panel-wide">
+        <div class="section-head">
+          <h3>Main Dashboard Summary</h3>
+          <span class="doctor-muted">Click a dashboard card above to continue</span>
+        </div>
+        <div class="doctor-chart-grid">
+          <div class="doctor-chart-card">
+            <h4>Disease Distribution</h4>
+            <canvas id="diseaseChart"></canvas>
+          </div>
+          <div class="doctor-chart-card">
+            <h4>Risk Distribution</h4>
+            <canvas id="riskMixChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="doctor-panel">
+        <div class="section-head">
+          <h3>Quick Snapshot</h3>
+          <span class="doctor-muted">Recent critical cases</span>
+        </div>
+        {% if high_risk_rows %}
+          <div class="doctor-alert-list">
+            {% for row in high_risk_rows[:4] %}
+              <a class="doctor-alert-card doctor-nav-link-card" href="{{ url_for('doctor_critical') }}">
+                <div>
+                  <strong>{{ row.full_name or "Unknown" }}</strong>
+                  <p>{{ row.disease }} | {{ row.patient_id }}</p>
+                </div>
+                <div class="doctor-alert-score">
+                  <strong>{{ row.health_score }}/100</strong>
+                  <span>{{ row.risk_category }}</span>
+                </div>
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">No high-risk patient alerts yet.</div>
+        {% endif %}
+      </section>
+    </section>
+  </main>
+
+  <script>
+    new Chart(document.getElementById("diseaseChart"), {
+      type: "bar",
+      data: {
+        labels: {{ analytics.disease_labels | tojson }},
+        datasets: [{
+          label: "Predictions",
+          data: {{ analytics.disease_values | tojson }},
+          backgroundColor: ["#38bdf8", "#2dd4bf", "#f59e0b"],
+          borderRadius: 14
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          x: {
+            ticks: { color: "#d6e4ff" },
+            grid: { color: "rgba(255,255,255,0.06)" }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { color: "#d6e4ff" },
+            grid: { color: "rgba(255,255,255,0.06)" }
+          }
+        }
+      }
+    });
+
+    new Chart(document.getElementById("riskMixChart"), {
+      type: "doughnut",
+      data: {
+        labels: {{ analytics.risk_labels | tojson }},
+        datasets: [{
+          data: {{ analytics.risk_values | tojson }},
+          backgroundColor: ["#34d399", "#f59e0b", "#f87171"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { color: "#d6e4ff" }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

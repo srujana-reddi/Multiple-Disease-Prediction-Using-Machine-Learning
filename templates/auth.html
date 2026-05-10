@@ -22,6 +22,15 @@
         <h1>{{ page_title }}</h1>
       </div>
 
+      {% if mode == "login" %}
+        <section class="info-box auth-helper-card">
+          <strong>Doctor Dashboard Access</strong>
+          <p class="auth-helper-text">Use the same login form with the default doctor account to open the separate admin dashboard.</p>
+          <p class="auth-helper-creds">Username: <code>doctor</code> | Password: <code>doctor123</code></p>
+          <a class="auth-helper-link" href="{{ url_for('login') }}">Login as Doctor</a>
+        </section>
+      {% endif %}
+
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           {% for category, message in messages %}

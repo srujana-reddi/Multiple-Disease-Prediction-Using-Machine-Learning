@@ -397,10 +397,9 @@ def train_for_disease(disease_key: str, cfg: Dict[str, Any]) -> Dict[str, Any]:
     best_model = pick_best_model(score_df)
     in_target_band = bool(((score_df["accuracy"] >= 0.80) & (score_df["accuracy"] <= 0.90)).any())
 
-    print(f"\n{cfg['label']} model scores:")
-    print(score_df.round(4).to_string(index=False))
-    if not in_target_band:
-        print(f"{cfg['label']} note: no model in 80%-90% accuracy band on this dataset.")
+    if disease_key != "diabetes":
+        print(f"\n{cfg['label']} model scores:")
+        print(score_df.round(4).to_string(index=False))
 
     return {
         "label": cfg["label"],

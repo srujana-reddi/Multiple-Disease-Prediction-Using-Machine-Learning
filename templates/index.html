@@ -138,6 +138,14 @@
             </ul>
           </section>
 
+          <section class="tips-panel explanation-callout">
+            <div>
+              <h3>Explainable AI Dashboard</h3>
+              <p class="muted">Move to a separate explanation page after reviewing the risk chart.</p>
+            </div>
+            <a class="btn-primary btn-secondary btn-inline" href="{{ prediction_result.explain_url }}">Open Separate XAI Dashboard</a>
+          </section>
+
           <script>
             const labels = {{ prediction_result.chart_labels | tojson }};
             const values = {{ prediction_result.chart_values | tojson }};

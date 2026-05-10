@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patient Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="doctor-admin-body">
+  <header class="topbar doctor-topbar">
+    <div>
+      <p class="eyebrow doctor-eyebrow">Doctor Dashboard</p>
+      <h1>Patient Overview</h1>
+      <p class="topbar-sub">{{ current_user.full_name }} | {{ analytics.unique_patients }} total patients</p>
+    </div>
+    <nav class="topbar-actions">
+      <a class="btn-link" href="{{ url_for('doctor_dashboard') }}">Main Dashboard</a>
+      <a class="btn-link" href="{{ url_for('doctor_predictions') }}">Previous Predictions</a>
+      <a class="btn-link" href="{{ url_for('doctor_critical') }}">Critical Cases</a>
+      <a class="btn-link" href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  <main class="doctor-admin-shell">
+    <section class="doctor-panel">
+      <div class="dashboard-head">
+        <div>
+          <p class="eyebrow doctor-eyebrow">Patients</p>
+          <h2>Patient Directory</h2>
+        </div>
+        <div class="best-model-chip doctor-chip">
+          <span class="doctor-muted">Cards</span>
+          <strong>{{ patient_cards|length }}</strong>
+        </div>
+      </div>
+
+      <section class="doctor-toolbar">
+        <input id="patientSearch" type="search" placeholder="Search patient name or patient ID">
+        <select id="patientRiskFilter">
+          <option value="">All Risk Levels</option>
+          {% for label in analytics.risk_labels %}
+            <option value="{{ label }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </section>
+
+      <div class="doctor-patient-card-grid doctor-patient-card-grid-full" id="patientCardGrid">
+        {% for patient in patient_cards %}
+          <article
+            class="doctor-patient-card doctor-selectable patient-card-filter"
+            tabindex="0"
+            data-row-id="{{ patient.latest_row_id }}"
+            data-patient="{{ patient.full_name|lower }}"
+            data-patient-id="{{ patient.patient_id|lower }}"
+            data-risk="{{ patient.latest_risk }}"
+          >
+            <p class="eyebrow doctor-eyebrow">Patient</p>
+            <h4>{{ patient.full_name }}</h4>
+            <p class="doctor-muted">{{ patient.patient_id }}</p>
+            <div class="doctor-patient-meta">
+              <span>{{ patient.prediction_count }} predictions</span>
+              <span>{{ patient.latest_disease }}</span>
+            </div>
+            <div class="doctor-patient-footer">
+              <strong>{{ patient.latest_health_score }}/100</strong>
+              <span class="table-badge table-badge-{{ patient.latest_risk|lower }}">{{ patient.latest_risk }}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="doctor-panel doctor-interactive-panel">
+      <div class="section-head">
+        <h3>Patient Detail Viewer</h3>
+        <span class="doctor-muted">Click a patient card to inspect the latest saved case</span>
+      </div>
+      <div class="doctor-inspector-shell" id="doctorInspector">
+        <div class="doctor-inspector-state">
+          <p class="eyebrow doctor-eyebrow">Selected Patient</p>
+          <h4 id="inspectorName">Choose a patient card</h4>
+          <p class="doctor-muted" id="inspectorMeta">Latest patient case details will appear here.</p>
+        </div>
+
+        <div class="doctor-inspector-grid">
+          <article class="doctor-inspector-card">
+            <span>Risk Category</span>
+            <strong id="inspectorRisk">-</strong>
+          </article>
+          <article class="doctor-inspector-card">
+            <span>Health Score</span>
+            <strong id="inspectorHealth">-</strong>
+          </article>
+          <article class="doctor-inspector-card">
+            <span>Model Risk</span>
+            <strong id="inspectorModelRisk">-</strong>
+          </article>
+        </div>
+
+        <section class="doctor-workflow-item">
+          <strong>Top Explanation</strong>
+          <p id="inspectorExplanation">Select a patient to inspect the strongest contributing factor.</p>
+        </section>
+
+        <details class="doctor-inspector-details">
+          <summary>Show input data</summary>
+          <pre id="inspectorInputData">{}</pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const doctorRows = {{ rows | tojson }};
+    const rowById = Object.fromEntries(doctorRows.map((row) => [String(row.id), row]));
+    const patientCards = Array.from(document.querySelectorAll(".patient-card-filter"));
+    const patientSearch = document.getElementById("patientSearch");
+    const patientRiskFilter = document.getElementById("patientRiskFilter");
+
+    const inspectorName = document.getElementById("inspectorName");
+    const inspectorMeta = document.getElementById("inspectorMeta");
+    const inspectorRisk = document.getElementById("inspectorRisk");
+    const inspectorHealth = document.getElementById("inspectorHealth");
+    const inspectorModelRisk = document.getElementById("inspectorModelRisk");
+    const inspectorExplanation = document.getElementById("inspectorExplanation");
+    const inspectorInputData = document.getElementById("inspectorInputData");
+
+    const renderInspector = (rowId) => {
+      const row = rowById[String(rowId)];
+      if (!row) return;
+
+      patientCards.forEach((card) => {
+        card.classList.toggle("doctor-selected", card.dataset.rowId === String(rowId));
+      });
+
+      inspectorName.textContent = row.full_name || "Unknown";
+      inspectorMeta.textContent = `${row.patient_id} | ${row.disease} | ${row.created_at}`;
+      inspectorRisk.textContent = row.risk_category;
+      inspectorHealth.textContent = `${row.health_score}/100`;
+      inspectorModelRisk.textContent = `${row.ensemble_risk}%`;
+      inspectorExplanation.textContent = row.explanation?.summary?.[0]
+        ? `${row.explanation.summary[0].label} (${row.explanation.summary[0].value}) is the strongest saved factor.`
+        : "No explanation factor was saved for this patient case.";
+      inspectorInputData.textContent = JSON.stringify(row.input_data || {}, null, 2);
+    };
+
+    const applyFilters = () => {
+      const searchValue = (patientSearch?.value || "").trim().toLowerCase();
+      const riskValue = patientRiskFilter?.value || "";
+
+      patientCards.forEach((card) => {
+        const matchesSearch =
+          !searchValue ||
+          card.dataset.patient.includes(searchValue) ||
+          card.dataset.patientId.includes(searchValue);
+        const matchesRisk = !riskValue || card.dataset.risk === riskValue;
+        card.style.display = matchesSearch && matchesRisk ? "" : "none";
+      });
+    };
+
+    [patientSearch, patientRiskFilter].forEach((element) => {
+      element?.addEventListener("input", applyFilters);
+      element?.addEventListener("change", applyFilters);
+    });
+
+    patientCards.forEach((card) => {
+      card.addEventListener("click", () => renderInspector(card.dataset.rowId));
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          renderInspector(card.dataset.rowId);
+        }
+      });
+    });
+
+    if (patientCards.length) {
+      renderInspector(patientCards[0].dataset.rowId);
+    }
+  </script>
+</body>
+</html>
