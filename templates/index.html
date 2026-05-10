@@ -56,16 +56,16 @@
                     step="0.01"
                     min="{{ f.min }}"
                     max="{{ f.max }}"
-                    value="{{ f.default }}"
+                    value="{{ form_values.get(f.name, f.default) }}"
                     required
                   >
                 {% else %}
                   <select id="{{ f.name }}" name="{{ f.name }}" required>
                     {% for opt in f.options %}
                       {% if opt is mapping %}
-                        <option value="{{ opt.value }}" {% if opt.value == f.default %}selected{% endif %}>{{ opt.label }}</option>
+                        <option value="{{ opt.value }}" {% if opt.value|string == form_values.get(f.name, f.default)|string %}selected{% endif %}>{{ opt.label }}</option>
                       {% else %}
-                        <option value="{{ opt }}" {% if opt == f.default %}selected{% endif %}>{{ opt }}</option>
+                        <option value="{{ opt }}" {% if opt|string == form_values.get(f.name, f.default)|string %}selected{% endif %}>{{ opt }}</option>
                       {% endif %}
                     {% endfor %}
                   </select>
@@ -93,7 +93,7 @@
           <div class="hero-summary">
             <article class="summary-card summary-card-primary">
               <div>
-                <p class="muted">Ensemble Risk</p>
+                <p class="muted">Model Average Risk</p>
                 <h3>{{ prediction_result.ensemble_percent }}%</h3>
               </div>
               <span class="pill">{{ prediction_result.ensemble_band }}</span>
@@ -105,7 +105,7 @@
                 <h3>{{ prediction_result.health_score }}/100</h3>
               </article>
               <article class="score-card score-card-accent">
-                <p class="muted">Risk Category</p>
+                <p class="muted">Final Clinical Risk</p>
                 <h3>{{ prediction_result.health_badge }} {{ prediction_result.health_category }}</h3>
               </article>
             </div>
@@ -114,7 +114,7 @@
           <section class="chart-panel">
             <div class="section-head">
               <h3>Algorithm Risk View</h3>
-              <span class="muted">Side-by-side probability output</span>
+              <span class="muted">Side-by-side model probability output</span>
             </div>
             <canvas id="riskChart"></canvas>
           </section>

@@ -176,10 +176,25 @@ def parse_input(feature_meta: List[Dict[str, Any]], form_data: Dict[str, str]) -
             try:
                 row[name] = float(raw_val)
             except Exception:
-                row[name] = float(feature["default"])
+                if str(raw_val).strip().lower() in {"yes", "true", "y"}:
+                    row[name] = 1.0
+                elif str(raw_val).strip().lower() in {"no", "false", "n"}:
+                    row[name] = 0.0
+                else:
+                    row[name] = float(feature["default"])
         else:
             row[name] = str(raw_val) if raw_val else str(feature["default"])
     return row
+
+
+def build_form_values(feature_meta: List[Dict[str, Any]], submitted_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    values: Dict[str, Any] = {feature["name"]: feature.get("default", "") for feature in feature_meta}
+    if submitted_data:
+        for feature in feature_meta:
+            name = feature["name"]
+            if name in submitted_data:
+                values[name] = submitted_data.get(name, feature.get("default", ""))
+    return values
 
 
 def normalize_boolean(value: Any) -> bool:
@@ -271,10 +286,15 @@ def factor_score(disease_key: str, input_row: Dict[str, Any]) -> float:
     return round((sum(1 for check in checks if check) / max(len(checks), 1)) * 100.0, 2)
 
 
+def categorize_health_risk(ensemble_percent: float, clinical_factor_score: float) -> str:
+    combined_score = round((ensemble_percent * 0.5) + (clinical_factor_score * 0.5), 2)
+    return risk_band(combined_score / 100.0)
+
+
 def build_health_risk(disease_key: str, ensemble_percent: float, input_row: Dict[str, Any]) -> Dict[str, Any]:
     clinical_factor_score = factor_score(disease_key, input_row)
     health_score = round((ensemble_percent * 0.7) + (clinical_factor_score * 0.3), 2)
-    category = risk_band(health_score / 100.0)
+    category = categorize_health_risk(ensemble_percent, clinical_factor_score)
     return {
         "score": health_score,
         "category": category,
@@ -354,12 +374,17 @@ def index():
 
     disease_meta = metadata[selected_disease]
     prediction_result = None
+    form_values = build_form_values(disease_meta.get("ui_features", disease_meta.get("features", [])[:10]))
 
     if request.method == "POST":
         selected_disease = request.form.get("disease", selected_disease)
         if selected_disease not in metadata:
             selected_disease = disease_keys[0]
         disease_meta = metadata[selected_disease]
+        form_values = build_form_values(
+            disease_meta.get("ui_features", disease_meta.get("features", [])[:10]),
+            request.form,
+        )
 
         input_row = parse_input(disease_meta["features"], request.form)
         input_df = pd.DataFrame([input_row])
@@ -424,6 +449,7 @@ def index():
         disease_key=selected_disease,
         disease_meta=disease_meta,
         form_features=disease_meta.get("ui_features", disease_meta.get("features", [])[:10]),
+        form_values=form_values,
         prediction_result=prediction_result,
         current_user=user,
     )
